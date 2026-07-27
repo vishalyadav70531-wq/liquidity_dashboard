@@ -1,0 +1,7 @@
+[Unit]
+Description=Start MCX Recorder and Backend Services
+After=network.target redis-server.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl start mcx-recorder.service mcx-backend.service

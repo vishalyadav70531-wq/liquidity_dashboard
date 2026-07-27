@@ -1,0 +1,15 @@
+﻿config.txt
+venv/
+__pycache__/
+*.pyc
+logs/
+raw_wide_matrix/
+liquidity/
+access_token.txt
+.gitignore.bak
+
+
+# Legacy / temporary files
+*.feather
+*.arrows
+*_parts/

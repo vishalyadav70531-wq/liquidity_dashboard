@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    @keyframes livePulse3 { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+    @keyframes atmGlow { 0%,100% { box-shadow: inset 0 0 8px rgba(59,130,246,0.4); } 50% { box-shadow: inset 0 0 16px rgba(96,165,250,0.8); } }
+    body { margin: 0; background: #0e1117; }
+    
+    .instrument-select {
+      background: #141922;
+      border: 1px solid #232a38;
+      color: #e6e9ef;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+      appearance: auto;
+    }
+    .instrument-select:focus {
+      border-color: #4ade80;
+    }
+  </style>
+</helmet>
+
+<div style="background:#0e1117; min-height:100vh; padding:28px 32px 48px; font-family:'Inter',sans-serif; color:#e6e9ef;">
+
+  <!-- Header Section -->
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; flex-wrap:wrap; gap:16px;">
+    <div>
+      <h1 style="margin:0 0 6px; font-size:22px; font-weight:700; letter-spacing:-0.01em;">MCX Live Option Chain &amp; Liquidity Matrix</h1>
+      <p style="margin:0; font-size:13px; color:#8b96a5;">ATM anchor {{ atmStrike }} &nbsp;·&nbsp; 5-Sec Rolling Mean Feed</p>
+    </div>
+    
+    <div style="display:flex; align-items:center; gap:16px;">
+      
+      <!-- Native HTML Select bound to change handler -->
+      <select id="instrumentSelector" class="instrument-select">
+        <option value="CRUDEOIL">CRUDEOIL</option>
+        <option value="CRUDEOILM">CRUDEOILM (Mini)</option>
+        <option value="GOLD">GOLD</option>
+        <option value="GOLDM">GOLDM (Mini)</option>
+        <option value="SILVER">SILVER</option>
+        <option value="SILVERM">SILVERM (Mini)</option>
+      </select>
+
+      <div style="display:flex; align-items:center; gap:8px; background:#141922; border:1px solid #232a38; padding:8px 14px; border-radius:999px;">
+        <sc-if value="{{ isConnected }}" hint-placeholder-val="{{ true }}">
+          <div style="width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e; animation:livePulse3 1.4s ease-in-out infinite;"></div>
+          <span style="font-size:12px; font-weight:600; color:#4ade80; letter-spacing:0.04em;">WS Connected</span>
+        </sc-if>
+        <sc-if value="{{ !isConnected }}" hint-placeholder-val="{{ false }}">
+          <div style="width:8px; height:8px; border-radius:50%; background:#ef4444;"></div>
+          <span style="font-size:12px; font-weight:600; color:#ef4444; letter-spacing:0.04em;">Reconnecting...</span>
+        </sc-if>
+        <span style="font-size:11px; color:#5b6572; font-family:'Roboto Mono',monospace; margin-left:6px;">{{ lastTickLabel }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legend Section -->
+  <div style="display:flex; justify-content:center; gap:24px; margin-bottom:16px;">
+    <div style="font-size:12px; font-weight:600; color:#4ade80; display:flex; align-items:center; gap:6px;">🟩 High Liquid &gt;60%</div>
+    <div style="font-size:12px; font-weight:600; color:#fbbf24; display:flex; align-items:center; gap:6px;">🟨 Liquid 20–60%</div>
+    <div style="font-size:12px; font-weight:600; color:#f87171; display:flex; align-items:center; gap:6px;">🟥 Not Liquid &lt;20%</div>
+  </div>
+
+  <!-- Table Section -->
+  <div style="background:#141922; border:1px solid #232a38; border-radius:10px; overflow:hidden;">
+    <table style="width:100%; border-collapse:collapse; font-size:13px;">
+      <thead>
+        <tr style="background:#0e1117;">
+          <th style="text-align:left; padding:12px 30px; font-size:12px; letter-spacing:0.1em; text-transform:uppercase; color:#4ade80; font-weight:700; border-bottom:1px solid #232a38; width: 40%;">CALLS (CE) STATUS &amp; LTP</th>
+          <th style="text-align:center; padding:12px 10px; font-size:12px; letter-spacing:0.1em; text-transform:uppercase; color:#8b96a5; font-weight:700; border-bottom:1px solid #232a38; border-left:1px solid #232a38; border-right:1px solid #232a38; width: 20%;">STRIKE</th>
+          <th style="text-align:right; padding:12px 30px; font-size:12px; letter-spacing:0.1em; text-transform:uppercase; color:#f87171; font-weight:700; border-bottom:1px solid #232a38; width: 40%;">PUTS (PE) STATUS &amp; LTP</th>
+        </tr>
+      </thead>
+      <tbody>
+        <sc-for list="{{ rows }}" as="row" hint-placeholder-count="7">
+          <tr style="border-bottom:1px solid #1b2029; background:{{ row.rowBg }}; transition:background 120ms;" style-hover="background:{{ row.hoverBg }};">
+            
+            <td style="padding:12px 30px; text-align:left;">
+              <span style="display:inline-block; width:90px; text-align:center; padding:4px 0; border-radius:4px; font-size:10px; font-weight:700; background:{{ row.ce.statusBg }}; color:{{ row.ce.statusColor }}; margin-right:16px;">{{ row.ce.statusLabel }}</span>
+              <span style="font-family:'Roboto Mono',monospace; font-weight:600; color:#e6e9ef; font-size: 14px;">₹ {{ row.ce.ltpLabel }}</span>
+            </td>
+            
+            <td style="padding:12px 16px; text-align:center; font-family:'Roboto Mono',monospace; font-weight:700; font-size: 14px; color:{{ row.strikeColor }}; border-left:1px solid #232a38; border-right:1px solid #232a38; background:{{ row.strikeBg }}; animation:{{ row.atmAnimation }};">
+              <sc-if value="{{ row.isAtm }}" hint-placeholder-val="{{ false }}">
+                <span>* {{ row.strikeLabel }} *</span>
+                <div style="font-size:10px; font-family:'Inter',sans-serif; color:#93c5fd; letter-spacing:0.08em; margin-top:2px;">ATM</div>
+              </sc-if>
+              
+              <sc-if value="{{ !row.isAtm }}" hint-placeholder-val="{{ true }}">
+                <span>{{ row.strikeLabel }}</span>
+              </sc-if>
+            </td>
+            
+            <td style="padding:12px 30px; text-align:right;">
+              <span style="font-family:'Roboto Mono',monospace; font-weight:600; color:#e6e9ef; font-size: 14px; margin-right:16px;">₹ {{ row.pe.ltpLabel }}</span>
+              <span style="display:inline-block; width:90px; text-align:center; padding:4px 0; border-radius:4px; font-size:10px; font-weight:700; background:{{ row.pe.statusBg }}; color:{{ row.pe.statusColor }};">{{ row.pe.statusLabel }}</span>
+            </td>
+
+          </tr>
+        </sc-for>
+      </tbody>
+    </table>
+  </div>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1500,&quot;height&quot;:800}}">
+
+function classify(churn) {
+  if (churn > 60) return { label: 'HIGH LIQ', color: '#4ade80', bg: '#0f2f1c' };
+  if (churn >= 20) return { label: 'LIQUID', color: '#fbbf24', bg: '#3a2f0c' };
+  return { label: 'NOT LIQUID', color: '#f87171', bg: '#3a1116' };
+}
+
+class Component extends DCLogic {
+  state = { 
+    rawData: [], 
+    futureData: null, 
+    lastTick: Date.now(),
+    connected: false,
+    selectedInstrument: 'CRUDEOIL' 
+  };
+  
+  ws = null;
+
+  componentDidMount() {
+    this.connectWebSocket();
+    
+    // Safely bind to standard DOM event listener to avoid DC framework .subscribe() errors
+    const dropdown = document.getElementById("instrumentSelector");
+    if (dropdown) {
+      dropdown.value = this.state.selectedInstrument;
+      dropdown.addEventListener("change", (e) => {
+        const newInst = e.target.value.trim().toUpperCase();
+        this.setState({ selectedInstrument: newInst, rawData: [], futureData: null });
+        
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          this.ws.send(JSON.stringify({
+              action: "change_instrument",
+              instrument: newInst
+          }));
+        }
+      });
+    }
+  }
+
+  componentWillUnmount() { 
+    if (this.ws) {
+      this.ws.close();
+    }
+  }
+
+  connectWebSocket() {
+    this.ws = new WebSocket('ws://localhost:8000/ws/liquidity-matrix');
+
+    this.ws.onopen = () => {
+      this.setState({ connected: true });
+      this.ws.send(JSON.stringify({
+          action: "change_instrument",
+          instrument: this.state.selectedInstrument
+      }));
+    };
+
+    this.ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        
+        if (data.type === "LIVE_LIQUIDITY_UPDATE") {
+           const incomingInst = (data.instrument || '').trim().toUpperCase();
+           const currentInst = (this.state.selectedInstrument || '').trim().toUpperCase();
+
+           if (!currentInst || incomingInst === currentInst) {
+             if (data.chain && Array.isArray(data.chain)) {
+               this.setState({ 
+                 rawData: data.chain, 
+                 futureData: data.future,
+                 lastTick: Date.now() 
+               });
+             }
+           }
+        }
+      } catch (e) {
+        console.error("WS Parse Error:", e);
+      }
+    };
+
+    this.ws.onclose = () => {
+      this.setState({ connected: false });
+      setTimeout(() => this.connectWebSocket(), 3000);
+    };
+    
+    this.ws.onerror = (err) => {
+      console.error("WebSocket Error:", err);
+      this.ws.close();
+    };
+  }
+
+  renderVals() {
+    const list = this.state.rawData || [];
+    const future = this.state.futureData;
+    
+    let atmVal = 0;
+    if (future && future.ltp > 0 && list.length > 0) {
+        let closestStrike = Number(list[0].strikePrice);
+        let minDiff = Math.abs(closestStrike - future.ltp);
+        
+        for (let i = 1; i < list.length; i++) {
+            let currentStrike = Number(list[i].strikePrice);
+            let currentDiff = Math.abs(currentStrike - future.ltp);
+            
+            if (currentDiff < minDiff) {
+                minDiff = currentDiff;
+                closestStrike = currentStrike;
+            }
+        }
+        atmVal = closestStrike;
+    }
+
+    const rows = list.map(item => {
+      const strikeNum = Number(item.strikePrice);
+      const ceData = item.CE || {};
+      const peData = item.PE || {};
+
+      const ceLtp = (ceData.ltp !== undefined && ceData.ltp !== null) ? ceData.ltp : 0;
+      const peLtp = (peData.ltp !== undefined && peData.ltp !== null) ? peData.ltp : 0;
+
+      const ceChurn = ceData.churn || 0;
+      const peChurn = peData.churn || 0;
+
+      const ceCls = classify(ceChurn);
+      const peCls = classify(peChurn);
+      
+      const isAtm = (atmVal > 0 && strikeNum === atmVal);
+
+      return {
+        strikeLabel: strikeNum,
+        isAtm,
+        strikeColor: isAtm ? '#ffffff' : '#c8cdd6',
+        strikeBg: isAtm ? '#1e3a8a' : 'transparent',
+        rowBg: isAtm ? '#172554' : 'transparent',
+        hoverBg: isAtm ? '#1e3a8a' : '#1a2130',
+        atmAnimation: isAtm ? 'atmGlow 3s infinite' : 'none',
+        
+        ce: {
+          ltpLabel: Number(ceLtp).toFixed(1),
+          statusLabel: ceData.status || ceCls.label, 
+          statusColor: ceCls.color,
+          statusBg: ceCls.bg,
+        },
+        pe: {
+          ltpLabel: Number(peLtp).toFixed(1),
+          statusLabel: peData.status || peCls.label,
+          statusColor: peCls.color,
+          statusBg: peCls.bg,
+        }
+      };
+    });
+
+    return {
+      rows: rows.length ? rows : [
+        { 
+          strikeLabel: 'Waiting...', 
+          isAtm: true, 
+          strikeColor: '#ffffff', 
+          strikeBg: '#1e3a8a', 
+          rowBg: '#172554', 
+          hoverBg: '#1e3a8a', 
+          atmAnimation: 'atmGlow 3s infinite', 
+          ce: { ltpLabel: '0.0', statusLabel: '...', statusColor: '#8b96a5', statusBg: '#1f2937' }, 
+          pe: { ltpLabel: '0.0', statusLabel: '...', statusColor: '#8b96a5', statusBg: '#1f2937' } 
+        }
+      ],
+      atmStrike: atmVal || 'Calc...',
+      isConnected: this.state.connected,
+      windowSize: rows.length,
+      lastTickLabel: new Date(this.state.lastTick).toLocaleTimeString('en-IN', { hour12: false }),
+    };
+  }
+}
+</script>
+</body>
+</html>

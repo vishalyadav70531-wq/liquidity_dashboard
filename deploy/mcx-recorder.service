@@ -1,0 +1,13 @@
+[Unit]
+Description=MCX Live Liquidity Recorder (Redis-Only)
+After=network.target redis-server.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/path/to/your/project
+EnvironmentFile=/path/to/your/project/.env
+ExecStart=/path/to/your/project/venv/bin/python liquidity_recorder.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

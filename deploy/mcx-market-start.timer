@@ -1,0 +1,10 @@
+[Unit]
+Description=Timer to start MCX Liquidity Services before market open
+Requires=mcx-market-start.service
+
+[Timer]
+OnCalendar=Mon..Fri 08:55:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

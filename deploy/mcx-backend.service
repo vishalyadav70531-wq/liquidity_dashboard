@@ -1,0 +1,13 @@
+[Unit]
+Description=MCX FastAPI WebSocket Backend
+After=network.target redis-server.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/path/to/your/project
+EnvironmentFile=/path/to/your/project/.env
+ExecStart=/path/to/your/project/venv/bin/python backend_ws.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
