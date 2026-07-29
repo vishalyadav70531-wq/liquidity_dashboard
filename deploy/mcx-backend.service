@@ -3,10 +3,9 @@ Description=MCX FastAPI WebSocket Backend
 After=network.target redis-server.service
 
 [Service]
-User=ubuntu
-WorkingDirectory=/path/to/your/project
-EnvironmentFile=/path/to/your/project/.env
-ExecStart=/path/to/your/project/venv/bin/python backend_ws.py
+User=ec2-user
+WorkingDirectory=/home/ec2-user/liquidity_dashboard
+ExecStart=/home/ec2-user/shared_venv/bin/python backend_ws.py
 Restart=always
 
 [Install]

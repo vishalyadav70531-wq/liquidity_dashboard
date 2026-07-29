@@ -1,3 +1,4 @@
+from fastapi.responses import HTMLResponse
 """
 backend_ws.py
 FastAPI WebSocket backend.
@@ -98,3 +99,12 @@ async def websocket_endpoint(websocket: WebSocket):
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("backend_ws:app", host="0.0.0.0", port=8000, reload=True)
+@app.get("/")
+def serve_dashboard():
+    with open("Option Chain Liquidity Matrix.dc.html", "r", encoding="utf-8") as f:
+        return HTMLResponse(content=f.read(), status_code=200)
+
+from fastapi.responses import FileResponse
+@app.get("/support.js")
+def serve_js():
+    return FileResponse("support.js")
