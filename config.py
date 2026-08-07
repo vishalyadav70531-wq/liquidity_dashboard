@@ -1,14 +1,14 @@
 """
 config.py
 
-config.txt se credentials padhta hai (ek line me ek value, isi order me):
+Reads credentials from config.txt (one value per line, in the following order):
     1. API_KEY
     2. API_SECRET
     3. USER_ID
     4. PASSWORD
     5. TOTP_KEY
 
-Kahin bhi use karna ho to bas import kar lo:
+To use these credentials anywhere in the project, simply import them:
     from config import API_KEY, API_SECRET, USER_ID, PASSWORD, TOTP_KEY
 """
 
@@ -21,9 +21,9 @@ with open(CONFIG_FILE, "r") as f:
 
 if len(creds) < 5:
     raise ValueError(
-        "config.txt me kam se kam 5 lines honi chahiye "
+        "config.txt must contain at least 5 lines "
         "(api_key, api_secret, user_id, password, totp_key). "
-        f"Mili sirf {len(creds)}."
+        f"Only {len(creds)} found."
     )
 
 API_KEY = creds[0]

@@ -25,7 +25,7 @@ def _parse_instruments(raw: str) -> list[InstrumentConfig]:
     return instruments
 
 # ---- Instrument selection (Updated with Crudeoil Mini, Gold, Gold Mini, Silver, Silver Mini) ----
-_DEFAULT_INSTRUMENTS = "CRUDEOIL:100,CRUDEOILM:100,GOLD:500,GOLDM:500,SILVER:1000,SILVERM:1000"
+_DEFAULT_INSTRUMENTS = "CRUDEOIL:100,CRUDEOILM:100,GOLD:500,GOLDM:500,SILVER:1000,SILVERM:1000,NATURALGAS:5,NATGASMINI:5"
 
 INSTRUMENTS: list[InstrumentConfig] = _parse_instruments(
     os.getenv("INSTRUMENTS", _DEFAULT_INSTRUMENTS)

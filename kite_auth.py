@@ -1,9 +1,8 @@
 """
 kite_auth.py
 
-Automated Kite login: user_id + password + TOTP se access_token
-generate karta hai -- koi manual browser step / request_token paste
-nahi karna padta. AWS par unattended cron/systemd run ke liye zaroori.
+Automates Kite login using user_id, password, and TOTP to generate
+an access_token.
 """
 
 import logging
@@ -50,9 +49,9 @@ def get_access_token(
         resp = session.get(kite.login_url())
         request_token = parse_qs(urlparse(resp.url).query)["request_token"][0]
     except Exception as exc:
-        # redirect_url shaayad reachable na ho -- error text se hi
-        # request_token nikaal lete hain (requests iski URL exception
-        # message me chhod deta hai)
+        # The redirect_url may not be reachable. In that case, extract the
+        # request_token from the error message, as the requests library
+        # includes the redirect URL in the exception message.
         match = re.search(r"request_token=([A-Za-z0-9]+)", str(exc))
         if not match:
             raise RuntimeError(f"request_token nahi mila: {exc}") from exc
