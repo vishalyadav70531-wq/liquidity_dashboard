@@ -1,6 +1,6 @@
 [Unit]
 Description=Timer to start MCX Liquidity Services before market open
-Requires=mcx-market-start.service
+Requires=liquidity-market-start.service
 
 [Timer]
 OnCalendar=Mon..Fri 08:55:00
